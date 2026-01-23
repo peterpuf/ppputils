@@ -7,7 +7,7 @@ long_description = (this_directory / "README.md").read_text(encoding='utf-8')
 
 setup(
     name='ppputils',
-    version='0.0.1',
+    version='0.0.2',  # 更新版本号，因为0.0.1已在PyPI上
     packages=['ppputils'],
     package_dir={'ppputils': '.'},
     description='Peter Puff Private Utils - 实用的Python工具库',
