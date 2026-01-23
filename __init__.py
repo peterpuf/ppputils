@@ -5,7 +5,8 @@ ppputils - Peter Puff Private Utils
 __version__ = '0.0.1'
 
 # 使用相对导入，避免循环依赖
-from .format_utils import print
+# 导入简单版本的print（不支持set_args），用于 from ppputils import print
+from .format_utils import print_simple as print
 from .format_utils import (
     set_print_with_prefix,
     print_with_level,

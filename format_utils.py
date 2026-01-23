@@ -45,9 +45,9 @@ def _print_with_timestamp(*args, **kwargs):
 # 创建一个可调用的类，使其可以像函数一样使用，并在导入时自动替换全局print
 class PrintWrapper:
     """
-    Print包装类，支持自动替换全局print
+    Print包装类，支持自动替换全局print（简单版本，不支持set_args）
     使用方式:
-        from ppputils.format_utils import print
+        from ppputils import print
         print("123123")  # 自动替换全局print，之后所有print调用都会带时间戳
     """
     
@@ -68,8 +68,81 @@ class PrintWrapper:
         return getattr(original_print, name)
 
 
-# 创建print实例，这会触发自动替换全局print
-print = PrintWrapper()
+# 带参数设置的Print包装类
+class PrintWrapperWithArgs:
+    """
+    Print包装类，支持set_args设置参数（自定义版本）
+    使用方式:
+        from ppputils.format_utils import print
+        print.set_args(A=1, B=2, C=3)
+        print("消息")  # 输出: [时间] [文件] [行号] [A:1] [B:2] [C:3] 消息
+    """
+    
+    _replaced = False
+    _args = {}  # 存储设置的参数
+    
+    def __init__(self):
+        # 当这个类被实例化时（即被导入时），自动替换全局print
+        if not PrintWrapperWithArgs._replaced:
+            builtins.print = self._print_with_args
+            PrintWrapperWithArgs._replaced = True
+    
+    def set_args(self, **kwargs):
+        """
+        设置要显示的参数
+        使用方式:
+            print.set_args(A=1, B=2, C=3)
+        """
+        PrintWrapperWithArgs._args.update(kwargs)
+    
+    def clear_args(self):
+        """清除所有设置的参数"""
+        PrintWrapperWithArgs._args.clear()
+    
+    def _print_with_args(self, *args, **kwargs):
+        """带参数打印的内部方法"""
+        current_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+        # 获取调用位置信息
+        # 调用栈: 实际调用者 -> __call__ -> _print_with_args
+        frame = inspect.currentframe()
+        # 找到实际调用者（跳过__call__方法）
+        caller_frame = None
+        if frame.f_back:
+            if frame.f_back.f_code.co_name == '__call__':
+                caller_frame = frame.f_back.f_back
+            else:
+                caller_frame = frame.f_back
+        
+        if caller_frame:
+            filename = os.path.basename(caller_frame.f_code.co_filename)
+            lineno = caller_frame.f_lineno
+        else:
+            filename = "unknown"
+            lineno = 0
+        
+        # 构建参数字符串
+        args_str = ""
+        if PrintWrapperWithArgs._args:
+            args_parts = [f"[{k}:{v}]" for k, v in PrintWrapperWithArgs._args.items()]
+            args_str = " " + " ".join(args_parts)
+        
+        _original_print(f"[{current_time}] [{filename}:{lineno}]{args_str}", *args, **kwargs)
+    
+    def __call__(self, *args, **kwargs):
+        """调用时执行带时间戳和参数的print"""
+        self._print_with_args(*args, **kwargs)
+    
+    def __getattr__(self, name):
+        """支持其他print方法的调用"""
+        return getattr(original_print, name)
+
+
+# 创建两个print实例
+# 简单版本：用于从ppputils导入（不支持set_args）
+print_simple = PrintWrapper()
+
+# 自定义版本：用于从format_utils导入（支持set_args）
+print = PrintWrapperWithArgs()
 
 
 # 其他带参数的print函数
